@@ -1371,13 +1371,25 @@
       .agy-shell .bg-sidebar .text-secondary-foreground {
         color: ${uiMutedInk} !important;
       }
+      .agy-shell .bg-sidebar :is(a, [role="listitem"], li) button {
+        background: rgba(15, 23, 42, 0.68) !important;
+        color: #f8fafc !important;
+        border-radius: 6px !important;
+      }
+      .agy-shell .bg-sidebar :is(a, [role="listitem"], li) button:hover {
+        background: rgba(30, 41, 59, 0.92) !important;
+        color: #ffffff !important;
+      }
+      .agy-shell .bg-sidebar :is(a, [role="listitem"], li) button svg {
+        color: #f8fafc !important;
+      }
     ` : '';
 
     const aiCardCss = mainTheme.aiCardBg ? `
       /* Translucent reading card for AI responses (zero live backdrop-filter for max 120fps scroll) */
       .agy-shell [data-testid="agent-response"] {
         background: ${mainTheme.aiCardBg} !important;
-        ${isLight ? `color: ${uiInk} !important;` : ''}
+        color: ${uiInk} !important;
         backdrop-filter: none !important;
         border: 1px solid ${mainTheme.aiCardBorder || (isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.1)')} !important;
         border-radius: 14px !important;
@@ -1385,6 +1397,25 @@
         box-shadow: ${isLight ? '0 4px 14px rgba(15, 23, 42, 0.08)' : '0 4px 14px rgba(0, 0, 0, 0.28)'} !important;
         box-sizing: border-box !important;
         overflow: hidden !important;
+      }
+      .agy-shell [data-testid="agent-response"] :is(p, li, td, th, h1, h2, h3, h4, h5, h6, strong, em, blockquote, summary, label, code, pre) {
+        color: ${uiInk} !important;
+      }
+      .agy-shell [data-testid="agent-response"] code {
+        background: ${isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.09)'} !important;
+      }
+      .agy-shell [data-testid="agent-response"] pre,
+      .agy-shell [data-testid="agent-response"] pre code {
+        background: ${preCodeBg} !important;
+      }
+      .agy-shell [data-testid="agent-response"] pre code span {
+        color: inherit !important;
+      }
+      .agy-shell [data-testid="agent-response"] :is(.text-muted-foreground, .text-secondary-foreground) {
+        color: ${uiMutedInk} !important;
+      }
+      .agy-shell [data-testid="agent-response"] a {
+        color: ${mainTheme.primary || '#38bdf8'} !important;
       }
       .agy-shell [data-testid="agent-response"] .md-table-bleed,
       .agy-shell [data-testid="agent-response"] .md-table-host {
@@ -1495,7 +1526,7 @@
       /* Frosted pre-baked glass + dark/light reading scrim for right-side Artifact / Text / Diff split panels */
       body:not([data-has-browser-hole="true"]) .agy-shell [data-side-panel-body="true"]:not([data-has-browser-hole="true"]):not([data-agy-has-hole="1"]) {
         background: ${mainTheme.aiCardBg || `rgba(${overlayRgb}, 0.72)`} !important;
-        ${isLight ? `color: ${uiInk} !important;` : ''}
+        color: ${uiInk} !important;
         backdrop-filter: none !important;
         border-left: 1px solid ${mainTheme.aiCardBorder || (isLight ? 'rgba(15, 23, 42, 0.14)' : 'rgba(255, 255, 255, 0.14)')} !important;
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
@@ -1506,8 +1537,14 @@
         border-radius: 10px !important;
       }
       .agy-shell [data-side-panel-body="true"] :is(h1, h2, h3, h4) {
-        ${isLight ? `color: ${uiInk} !important;` : ''}
+        color: ${uiInk} !important;
         text-shadow: ${isLight ? 'none' : '0 1px 6px rgba(0, 0, 0, 0.85)'};
+      }
+      .agy-shell [data-side-panel-body="true"] :is(p, li, td, th, code, pre, span, a) {
+        color: ${uiInk} !important;
+      }
+      .agy-shell [data-side-panel-body="true"] :is(.text-muted-foreground, .text-secondary-foreground) {
+        color: ${uiMutedInk} !important;
       }
     ` : '';
 
@@ -1675,9 +1712,24 @@
 
       .surface-composer-card {
         background: ${inputCardBg} !important;
+        color: ${bubbleTheme.textColor || '#f8fafc'} !important;
         backdrop-filter: none !important;
         border-radius: 14.5px !important;
         border: ${bubbleTheme.innerBorder || '1px solid rgba(255, 255, 255, 0.07)'} !important;
+      }
+
+      .surface-composer-card :is([contenteditable="true"], textarea, input, p, span, div) {
+        color: ${bubbleTheme.textColor || '#f8fafc'} !important;
+        caret-color: ${mainTheme.primary || '#f8fafc'} !important;
+      }
+
+      .surface-composer-card :is(button, [role="button"], svg) {
+        color: ${bubbleTheme.textColor || '#f8fafc'} !important;
+      }
+
+      .surface-composer-card :is(.text-muted-foreground, .text-secondary-foreground, [data-placeholder]::before, ::placeholder) {
+        color: rgba(226, 232, 240, 0.72) !important;
+        opacity: 1 !important;
       }
 
       /* High-contrast pill badges for top composer bar (adaptive light/dark theme) */

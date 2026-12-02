@@ -11,7 +11,7 @@ window.__AGY_LAZY_BOOT__ = function(ctx, forceReplay = false) {
   } = ctx;
   function mountBootSequence(forceReplay = false) {
     const st = getState();
-    if (!forceReplay && (!st.bootIntro || window.__AGY_BOOT_PLAYED__)) {
+    if (!forceReplay && !st.bootIntro) {
       return;
     }
     window.__AGY_BOOT_PLAYED__ = true;
@@ -273,30 +273,30 @@ window.__AGY_LAZY_BOOT__ = function(ctx, forceReplay = false) {
         </div>
 
         <div class="agy-boot-stage" id="agy-stage-1">
-          <div style="margin-bottom:6px"><span class="agy-hud-title" data-stagger="26">YÊU CẦU QUYỀN TRUY CẬP</span></div>
+          <div style="margin-bottom:6px"><span class="agy-hud-title" data-stagger="26">请求访问权限</span></div>
           <div class="agy-hud-subtitle" data-stagger="14">ACCESS PERMISSION REQUIRED</div>
           <button class="agy-hud-btn" id="agy-btn-grant" type="button">
-            <span>CẤP QUYỀN &nbsp; GRANT ACCESS</span>
+            <span>授予权限 &nbsp; GRANT ACCESS</span>
           </button>
-          <div class="agy-hud-hint">Nhấn Enter / Space hoặc bấm nút để tiếp tục</div>
+          <div class="agy-hud-hint">按 Enter / 空格键或点击按钮继续</div>
         </div>
 
         <div class="agy-boot-stage" id="agy-stage-2">
-          <div style="margin-bottom:6px"><span class="agy-hud-title" data-stagger="26">XÁC MINH DANH TÍNH</span></div>
+          <div style="margin-bottom:6px"><span class="agy-hud-title" data-stagger="26">身份验证</span></div>
           <div class="agy-hud-subtitle" data-stagger="14">IDENTITY VERIFICATION</div>
           <div class="agy-id-table">
-            <div class="agy-id-row"><span>TÊN TRUY CẬP / OPERATOR</span><span>SENSEI</span></div>
-            <div class="agy-id-row"><span>MÃ ĐỊNH DANH / UID</span><span>0042</span></div>
-            <div class="agy-id-row"><span>CẤP QUYỀN / LEVEL</span><span>∞</span></div>
+            <div class="agy-id-row"><span>操作员 / OPERATOR</span><span>SENSEI</span></div>
+            <div class="agy-id-row"><span>识别码 / UID</span><span>0042</span></div>
+            <div class="agy-id-row"><span>权限等级 / LEVEL</span><span>∞</span></div>
           </div>
           <button class="agy-hud-btn" id="agy-btn-confirm" type="button">
-            <span>XÁC NHẬN &nbsp; CONFIRM IDENTITY</span>
+            <span>确认身份 &nbsp; CONFIRM IDENTITY</span>
           </button>
-          <div class="agy-hud-hint">Nhấn Enter / Space hoặc bấm nút để xác nhận</div>
+          <div class="agy-hud-hint">按 Enter / 空格键或点击按钮确认</div>
         </div>
 
         <div class="agy-boot-stage" id="agy-stage-morph">
-          <div style="margin-bottom:6px"><span class="agy-hud-title" id="agy-morph-title" data-stagger="16">ĐANG TIẾP NHẬN YÊU CẦU</span></div>
+          <div style="margin-bottom:6px"><span class="agy-hud-title" id="agy-morph-title" data-stagger="16">正在接收访问请求</span></div>
           <div class="agy-hud-subtitle" id="agy-morph-sub" data-stagger="10" style="margin-bottom:10px">ACCESS REQUEST RECEIVED</div>
           <div class="agy-icon-morph-box">
             <svg class="agy-icon-outline-svg" id="agy-icon-outline-svg" viewBox="0 0 256 256">
@@ -336,7 +336,7 @@ window.__AGY_LAZY_BOOT__ = function(ctx, forceReplay = false) {
               <div class="agy-orbit-dot w" style="bottom:24%;right:28%"></div>
             </div>
             <div>
-              <div class="agy-hud-title" data-stagger="24" style="font-size:17px;letter-spacing:0.1em;margin-bottom:6px">HOÀN TẤT · ĐÃ XÁC THỰC</div>
+              <div class="agy-hud-title" data-stagger="24" style="font-size:17px;letter-spacing:0.1em;margin-bottom:6px">验证完成 · 已授权</div>
               <div class="agy-hud-subtitle" data-stagger="14" style="margin-bottom:0;font-size:9px;letter-spacing:0.24em">READ COMPLETE · VERIFIED</div>
             </div>
           </div>
@@ -349,7 +349,7 @@ window.__AGY_LAZY_BOOT__ = function(ctx, forceReplay = false) {
             <img src="${iconColorUrl}" alt="Antigravity" />
           </div>
           <div class="agy-dot-grid-small agy-welcome-reveal" style="margin-bottom:8px;animation-delay:460ms">A N T I G R A V I T Y</div>
-          <div class="agy-hud-hint agy-welcome-reveal" style="color:#a1a1aa;letter-spacing:0.2em;animation-delay:540ms">CHÀO MỪNG SENSEI • SESSION READY</div>
+          <div class="agy-hud-hint agy-welcome-reveal" style="color:#a1a1aa;letter-spacing:0.2em;animation-delay:540ms">欢迎回来 SENSEI • 会话已就绪</div>
         </div>
       </div>
 
@@ -521,8 +521,8 @@ window.__AGY_LAZY_BOOT__ = function(ctx, forceReplay = false) {
     }
 
     function runAutoSequenceAfterConfirm() {
-      morphTitle.dataset.rawText = 'ĐANG TIẾP NHẬN YÊU CẦU';
-      morphTitle.textContent = 'ĐANG TIẾP NHẬN YÊU CẦU';
+      morphTitle.dataset.rawText = '正在接收访问请求';
+      morphTitle.textContent = '正在接收访问请求';
       morphSub.dataset.rawText = 'ACCESS REQUEST RECEIVED';
       morphSub.textContent = 'ACCESS REQUEST RECEIVED';
       iconOutlineSvg.classList.remove('fade-stroke');
@@ -540,8 +540,8 @@ window.__AGY_LAZY_BOOT__ = function(ctx, forceReplay = false) {
         fillPhaseStarted = true;
 
         // Fill immediately on stroke completion while swapping the caption concurrently
-        morphTitle.dataset.rawText = 'BẮT ĐẦU ĐỌC QUYỀN HẠN';
-        morphTitle.textContent = 'BẮT ĐẦU ĐỌC QUYỀN HẠN';
+        morphTitle.dataset.rawText = '正在读取访问权限';
+        morphTitle.textContent = '正在读取访问权限';
         morphSub.dataset.rawText = 'PERMISSION READ STARTED';
         morphSub.textContent = 'PERMISSION READ STARTED';
         showStage(4, true);

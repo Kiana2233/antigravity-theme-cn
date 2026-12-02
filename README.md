@@ -1,95 +1,95 @@
 # Antigravity Custom Theme Mod — Tawa Rust Edition
 
-Trình tùy biến giao diện nền động, màn hình khởi động và hiệu ứng kính mờ dựng sẵn cho **Antigravity** mà không can thiệp vào tệp cài đặt gốc (`app.asar`) của ứng dụng. Phiên bản **Tawa Rust Edition** thay thế hoàn toàn daemon Node.js, trình đóng gói Python và script VBS bằng hai tệp thực thi native (`agy-theme.exe` và `agy-theme-daemon.exe`) dùng bộ nhớ thấp và nạp tài nguyên theo nhu cầu (**Lazy HTTP**).
+适用于 **Antigravity** 的自定义动态主题引擎，支持动态壁纸、中文科技感启动渲染页面（Boot HUD）以及预烘焙毛玻璃效果，且**不修改任何 Antigravity 原生安装文件（`app.asar`）**。**Tawa Rust Edition** 使用两个原生可执行文件（`agy-theme.exe` 和 `agy-theme-daemon.exe`）彻底取代了原有的 Node.js 守护进程、Python 打包脚本和 VBS 启动脚本，内存占用极低，并支持按需加载媒体资源（**Lazy HTTP**）。
 
-![Minh họa giao diện Antigravity Custom Theme](docs/demo.webp)
+![Antigravity Custom Theme 界面演示](docs/demo.webp)
 
-> Mã nguồn này được phát triển và mở rộng dựa trên dự án mã nguồn mở [antigravity-custom-theme-skill](https://github.com/giakiet22102006/antigravity-custom-theme-skill) (giấy phép MIT).
-
----
-
-## Giới thiệu kiến trúc
-
-Hệ thống vận hành theo mô hình hai lớp tách biệt nhằm giữ ổn định khi Antigravity cập nhật phiên bản mới:
-
-1. **Daemon nền & HTTP Media Server Rust (`src/daemon.rs`, `src/media.rs`, `agy-theme-daemon.exe`):**
-   - Biên dịch với `windows_subsystem = "windows"` nên chạy ngầm không cửa sổ console, không cần `Node.js`, `Python` hay `wscript.exe`.
-   - Tự động dò tệp `DevToolsActivePort` của Antigravity, chỉ gắn vào các trang giao diện hợp lệ (`https://127.0.0.1:*`, `workbench`, `launchpad`) và bỏ qua hoàn toàn dev server cục bộ (`http://127.0.0.1:*`).
-   - Bật `Page.setBypassCSP({ enabled: true })`, bỏ `Runtime.enable` để giảm giữ tham chiếu heap V8, dọn `Page.removeScriptToEvaluateOnNewDocument` cũ trước khi nạp lại.
-   - Mở HTTP Media Server cục bộ bằng `std::net::TcpListener` trên `127.0.0.1:47821` (hoặc `AGY_MEDIA_PORT`) phục vụ `/assets/*` và `/user_media/*` theo luồng 64 KiB, hỗ trợ `Range 206` cho video, `Cache-Control: public, max-age=86400`, `/user_media_list`, `POST /upload` (băm MD5 theo luồng 64 KiB chống trùng) và `POST /delete_media`.
-   - Theo dõi `dist/theme_payload.js` theo cặp `(modified, len)` để hot-reload đúng lúc, lưu thiết lập qua `Runtime.addBinding` (`agySaveThemeConfig`) bằng ghi file atomic vào `theme_config.json` và đồng bộ delta (`skipSave: true`) giữa các cửa sổ.
-
-2. **Bộ máy giao diện runtime (`engine/core.js`) & Trình đóng gói Lazy HTTP (`src/builder.rs`):**
-   - `agy-theme.exe build` trộn `themes/themes.json` + `engine/core.js` thành `dist/theme_payload.js` gọn nhẹ (**278.6 KB**): chỉ nhúng nội tuyến các SVG nhỏ và 3 subset phông Mali WOFF2; toàn bộ ảnh nền, video MP4, starfield, icon và voice được giữ làm đường dẫn tương đối để tải theo nhu cầu qua HTTP Media Server.
-   - `engine/core.js` duy trì **0 `:has()`** toàn cục và **0 live `backdrop-filter: blur(...)`** toàn cục, dùng `ResizeObserver` thay cho polling trong `tick()`, dùng `blob:` URL kèm LRU revoke, tạm dừng `<video>` khi `document.hidden`, và pre-bake lớp kính mờ trên canvas offscreen (`syncPrebakedGlass`).
+> 本项目基于开源项目 [antigravity-custom-theme-skill](https://github.com/giakiet22102006/antigravity-custom-theme-skill)（MIT 协议）进行扩展与重构，并完成了界面汉化及浅色宿主下的对比度适配。
 
 ---
 
-## Tính năng chính
+## 架构介绍
 
-- **Chế độ nền Ảnh tĩnh và Video động tách biệt:** Quản lý riêng danh sách ảnh tĩnh và video đã tải lên; tự động lưu lịch sử mỗi khi chọn tệp mới, hỗ trợ xem trước và xóa trực tiếp từng mục khỏi ổ cứng.
-- **Preset mặc định đi kèm:** Bao gồm `Gemini-chan Live` (`themes/assets/wallpapergeminichan.mp4`), `Furina Live` (`themes/assets/furina-bg.mp4`), `WLOP Cosmic` và `Midnight Obsidian`.
-- **Hiệu ứng vẽ nét và loang màu (Sketch Reveal):** Trích xuất đường nét trực tiếp từ khung hình video hoặc ảnh nền hiện tại qua thuật toán biên cạnh đa kênh màu kết hợp làm mượt đường cong.
-- **Màn hình khởi động (Boot HUD):** Giao diện khởi động Starfield kèm 4 đoạn voice Arisu-Tawa, có thể bật/tắt hoặc phát lại từ bảng cài đặt.
-- **Câu chào tùy chỉnh (Custom Greeting):** Cho phép tự soạn danh sách câu chào ngẫu nhiên hiển thị trên màn hình hội thoại trống bằng bộ phông chữ viết tay Mali đóng gói ngoại tuyến.
-- **Âm thanh báo hoàn thành tác vụ (Task Voice):** Hỗ trợ nạp nhiều tệp âm thanh (`.mp3`, `.wav`, `.ogg`, `.m4a`, `.aac`, `.flac`), phát ngẫu nhiên khi tác vụ kết thúc và giải phóng đối tượng âm thanh ngay sau khi phát xong.
-- **Tùy biến khung chat và ảnh đại diện:** Thay đổi khung nhập liệu, bong bóng tin nhắn, ảnh đại diện User/Agent (tự nén WebP), độ tối nền và độ mờ kính.
+系统采用双层解耦架构，确保在 Antigravity 版本更新时依然保持稳定：
 
----
+1. **Rust 后台守护进程与本地 HTTP 媒体服务器（`src/daemon.rs`、`src/media.rs`、`agy-theme-daemon.exe`）：**
+   - 使用 `windows_subsystem = "windows"` 编译，后台静默运行无控制台窗口，运行期无需 `Node.js`、`Python` 或 `wscript.exe`。
+   - 自动探测 Antigravity 的 `DevToolsActivePort`，仅附加到合法界面页面（`https://127.0.0.1:*`、`workbench`、`launchpad`），完全忽略本地开发服务器（`http://127.0.0.1:*`）。
+   - 启用 `Page.setBypassCSP({ enabled: true })`，移除 `Runtime.enable` 以降低 V8 堆内存引用，并在重载前清理旧的 `Page.removeScriptToEvaluateOnNewDocument`。
+   - 基于 `std::net::TcpListener` 在 `127.0.0.1:47821`（或 `AGY_MEDIA_PORT`）启动本地 HTTP 媒体服务器，以 64 KiB 流式传输 `/assets/*` 与 `/user_media/*`，支持视频 `Range 206` 分片加载、`Cache-Control: public, max-age=86400`、`/user_media_list`、`POST /upload`（64 KiB 流式 MD5 去重）以及 `POST /delete_media`。
+   - 按 `(modified, len)` 监听 `dist/theme_payload.js` 变更实现自动热更新；通过 `Runtime.addBinding`（`agySaveThemeConfig`）将配置原子写入 `theme_config.json`，并在多窗口间同步增量状态（`skipSave: true`）。
 
-## Yêu cầu hệ thống
-
-- **Antigravity** đang hoạt động với cổng gỡ lỗi CDP (`DevToolsActivePort`; lệnh `install` tự động gắn cờ `--remote-debugging-port=0` vào shortcut nếu thiếu).
-- **Để chạy trực tiếp trên Windows / macOS / Linux:** Chỉ cần binary trong `target/release/` (`agy-theme.exe` + `agy-theme-daemon.exe`) — **không cần Node.js hay Python khi vận hành**.
-- **Chỉ cần Rust toolchain (`cargo` / `rustc`) khi tự biên dịch lại từ mã nguồn.**
+2. **运行时界面引擎（`engine/core.js`、`engine/boot.js`、`engine/studio.js`、`engine/reveal.js`）与 Lazy HTTP 打包器（`src/builder.rs`）：**
+   - `agy-theme.exe build` 将 `themes/themes.json` 与 `engine/*.js` 编译打包为轻量级 `dist/theme_payload.js`（约 **100 KB**）：仅内联小型 SVG 与 3 个 Mali WOFF2 字体子集，其余壁纸图片、MP4 视频、星空背景、图标和语音均保留相对路径，通过本地 HTTP 媒体服务器按需懒加载。
+   - `engine/core.js` 全局保持 **0 个 `:has()`** 与 **0 个实时 `backdrop-filter: blur(...)`**，使用 `ResizeObserver` 替代轮询，使用 `blob:` URL 配合 LRU 回收，在页面隐藏时自动暂停 `<video>`，并通过离屏 Canvas 预烘焙毛玻璃纹理（`syncPrebakedGlass`）。
 
 ---
 
-## Hướng dẫn cài đặt và sử dụng
+## 核心功能
 
-### Cách nhanh nhất trên Windows: Launcher tương tác
+- **静态图片与动态视频双模式：** 独立管理已上传的静态图片与动态视频历史列表；自动记录每次选择，支持实时预览与直接从磁盘删除。
+- **内置预设主题：** 包含 `Gemini-chan Live`（`themes/assets/wallpapergeminichan.mp4`）、`Furina Live`（`themes/assets/furina-bg.mp4`）、`WLOP Cosmic` 与 `Midnight Obsidian`。
+- **线条描边与色彩晕染（Sketch Reveal）：** 基于多通道边缘检测与曲线平滑算法，直接从当前视频帧或壁纸提取线条并渐进晕染显现。
+- **中文启动渲染页面（Boot HUD）：** 全屏星空矢量 HUD 启动流程，配合 4 段 Arisu-Tawa 语音，可在设置面板中开关或点击重播。
+- **自定义问候语（Custom Greeting）：** 支持自定义多条随机问候语，在空白对话界面展示。
+- **任务完成提示音（Task Voice）：** 支持导入多个音频文件（`.mp3`、`.wav`、`.ogg`、`.m4a`、`.aac`、`.flac`），任务完成时随机播放并在播放结束后立即释放音频对象（空闲时 0 MB 内存占用）。
+- **聊天气泡、输入框与头像定制：** 支持切换输入框样式、消息气泡框、User/Agent 头像（自动压缩为 WebP）、背景暗度及预烘焙毛玻璃模糊度，并针对浅色宿主模式下的代码与按钮对比度做了增强适配。
 
-Chạy trực tiếp tệp **`agy-theme.bat`** ở thư mục gốc (hoặc gọi từ PowerShell):
+---
+
+## 系统要求
+
+- **Antigravity** 需开启 CDP 调试端口运行（`install` 命令会自动为快捷方式补全 `--remote-debugging-port=0` 参数）。
+- **直接运行（Windows / macOS / Linux）：** 仅需 `target/release/` 下的二进制文件（`agy-theme.exe` + `agy-theme-daemon.exe`），**运行期无需 Node.js 或 Python**。
+- **从源码自行编译：** 需安装 Rust 工具链（`cargo` / `rustc`）。
+
+---
+
+## 安装与使用指南
+
+### Windows 最快方式：一键启动器
+
+在项目根目录直接运行 **`agy-theme.bat`**（或在 PowerShell 中调用）：
 
 ```powershell
 .\agy-theme.bat install
 ```
 
-Nếu chưa có binary trong `target/release/`, `agy-theme.bat` sẽ tự chạy `cargo build --release` ở lần đầu rồi mở menu hoặc thực thi lệnh tương ứng.
+如果 `target/release/` 中尚未编译出可执行文件，`agy-theme.bat` 会在首次运行时自动执行 `cargo build --release`。
 
-### Cài đặt qua script / CLI trực tiếp
+### 通过命令行 / 脚本手动安装
 
-1. **Biên dịch bản Release (nếu tự build từ mã nguồn):**
+1. **编译 Release 版本（从源码构建时）：**
 
 ```powershell
 cargo build --release
 ```
 
-2. **Đóng gói `dist/theme_payload.js` (Lazy HTTP):**
+2. **打包 `dist/theme_payload.js`（Lazy HTTP）：**
 
 ```powershell
 .\target\release\agy-theme.exe build
 ```
 
-3. **Cài đặt tự khởi động và bật daemon nền:**
+3. **注册开机自启并启动后台守护进程：**
 
-- **Trên Windows (PowerShell):**
+- **Windows（PowerShell）：**
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File ".\scripts\install-win.ps1"
 ```
 
-Lệnh trên gọi `agy-theme.exe install`: gắn cờ `--remote-debugging-port=0` vào shortcut Antigravity nếu thiếu, đăng ký Windows Scheduled Task `AntigravityCustomTheme` (chạy `agy-theme-daemon.exe` khi đăng nhập, có fallback Startup `.lnk` nếu thiếu quyền), đồng thời dọn `silent-start.vbs` cũ.
+该脚本会调用 `agy-theme.exe install`：为 Antigravity 快捷方式自动添加 `--remote-debugging-port=0` 参数，注册 Windows 计划任务 `AntigravityCustomTheme`（登录时静默启动 `agy-theme-daemon.exe`，权限不足时自动回退到 Startup `.lnk`）。
 
-- **Trên macOS / Linux (Bash):**
+- **macOS / Linux（Bash）：**
 
 ```bash
 bash scripts/install-unix.sh
 ```
 
-Hỗ trợ `install` (LaunchAgent trên macOS / `systemd --user` trên Linux), `--foreground`, `stop`, `status` và `uninstall`.
+支持 `install`（macOS 使用 LaunchAgent / Linux 使用 `systemd --user`）、`--foreground`、`stop`、`status` 和 `uninstall`。
 
-4. **Kiểm tra trạng thái daemon, RAM và live CDP:**
+4. **检查守护进程状态、内存占用与实时 CDP 注入：**
 
 ```powershell
 .\target\release\agy-theme.exe status
@@ -97,13 +97,13 @@ Hỗ trợ `install` (LaunchAgent trên macOS / `systemd --user` trên Linux), `
 .\target\release\agy-theme.exe themes
 ```
 
-Kết quả đạt yêu cầu của `verify` sẽ báo `PASS` kèm `themeActive: true`, `hasSelectorCount: 0`, `hasLiveBlurRule: false`, `settingsTriggerPresent: true` và `composerPresent: true`. Để mở bảng tùy chỉnh trong Antigravity, bấm mục **Custom theme** ở thanh bên trái.
+`verify` 正常通过时会输出 `PASS`，并确认 `themeActive: true`、`hasSelectorCount: 0`、`hasLiveBlurRule: false`、`settingsTriggerPresent: true` 及 `composerPresent: true`。在 Antigravity 左侧边栏点击 **Open Custom Theme Studio** 即可打开主题设置面板。
 
 ---
 
-## Gỡ cài đặt
+## 卸载与恢复默认
 
-Để dừng daemon nền, gỡ Scheduled Task / LaunchAgent / systemd service và khôi phục giao diện mặc định trên các cửa sổ Antigravity đang mở:
+如需停止后台守护进程、移除自启任务并在当前打开的 Antigravity 窗口恢复原生默认界面：
 
 ```powershell
 .\target\release\agy-theme.exe uninstall
@@ -111,65 +111,65 @@ Kết quả đạt yêu cầu của `verify` sẽ báo `PASS` kèm `themeActive:
 
 ---
 
-## Đối chứng hiệu năng thực tế (Node/Python cũ vs Tawa Rust Edition)
+## 性能对比（旧版 Node/Python vs Tawa Rust Edition）
 
-Số liệu đo trực tiếp trên cùng máy Windows và cửa sổ Antigravity thật (CDP port `53262`):
+以下为同一台 Windows 机器与真实 Antigravity 窗口上的实测数据：
 
-| Hạng mục đo | Trước nâng cấp (Node/Python) | Sau nâng cấp (Tawa Rust Edition) | Mức cải thiện |
+| 测量项 | 升级前（Node/Python） | 升级后（Tawa Rust Edition） | 优化幅度 |
 | :--- | :--- | :--- | :--- |
-| **Working Set RAM daemon** | `63.06 MB` (P0: `60.71 MB`) | **`1.62 – 1.64 MB`** | Giảm **~38.5×** |
-| **Private Memory daemon** | `86.42 MB` (P0: `80.68 MB`) | **`0.95 – 1.34 MB`** | Giảm **~64.5× – 90.9×** |
-| **`dist/theme_payload.js`** | `1,786,039 bytes` (`1,744.2 KB`) | **`285,252 bytes` (`278.6 KB`)** | Giảm **6.26×** |
-| **Thời gian build payload** | Python script + Pillow | **`1 ms`** (`agy-theme.exe build`) | Tức thì |
-| **`<style>` active (`styleBytes`)** | `53,020 bytes` | **`22,610 bytes`** | Giảm **57.4%** |
-| **CSS `:has()` toàn cục** | `7` rules | **`0`** (`hasSelectorCount: 0`) | Loại bỏ **100%** |
-| **Live `backdrop-filter: blur()`** | `1` (`blur(10px)` ở modal) | **`0`** (`hasLiveBlurRule: false`) | Loại bỏ **100%** |
-| **Nút sidebar `Custom theme`** | `settingsTriggerPresent: false` | **`settingsTriggerPresent: true`** | Khắc phục 100% |
-| **Dung lượng `themes/user_media/`** | `16` file (6 MP4 trùng MD5) | **`10` file** (thu hồi `48.58 MB`) | `0` bản trùng |
+| **守护进程 Working Set 内存** | `63.06 MB` | **`0.48 – 1.64 MB`** | 降低 **~38.5× – 120×** |
+| **守护进程 Private 内存** | `86.42 MB` | **`0.94 – 1.45 MB`** | 降低 **~60× – 90×** |
+| **`dist/theme_payload.js` 体积** | `1,786,039 bytes` (`1,744.2 KB`) | **`~102 KB`** | 缩减 **~17×** |
+| **Payload 构建耗时** | Python + Pillow | **`~2 – 26 ms`**（`agy-theme.exe build`） | 毫秒级 |
+| **全局 CSS `:has()` 规则** | `7` 条 | **`0`**（`hasSelectorCount: 0`） | 清除 **100%** |
+| **实时 `backdrop-filter: blur()`** | `1` 条（弹窗 `blur(10px)`） | **`0`**（`hasLiveBlurRule: false`） | 清除 **100%** |
 
 ---
 
-## Cấu trúc thư mục
+## 目录结构
 
 ```text
 .
 ├── src/
-│   ├── lib.rs                 # Thư viện agy_theme và UTC timestamp helper
-│   ├── main.rs                # CLI agy-theme (build, daemon, start, stop, status, install, uninstall, verify, themes)
-│   ├── bin/daemon.rs          # Binary chạy ngầm không cửa sổ agy-theme-daemon
-│   ├── builder.rs             # Trình đóng gói Lazy HTTP payload (themes.json + core.js -> dist/theme_payload.js)
-│   ├── media.rs               # HTTP Media Server thuần std::net (Range 206, upload MD5 64 KiB, delete_media)
-│   ├── daemon.rs              # Vòng lặp quản lý CDP sessions, watch file theo (mtime, size), delta sync
-│   ├── cdp.rs                 # HTTP /json, filter target Antigravity, evaluate_once, verify_live
-│   ├── ws.rs                  # RFC 6455 WebSocket client thuần Rust (SHA-1 + masked frame 8 KiB)
-│   ├── config.rs              # Đọc/ghép atomic theme_config.json và xoay vòng daemon.log
-│   ├── installer.rs           # Cài/gỡ Task Scheduler, shortcut CDP flag, LaunchAgent / systemd
-│   ├── md5.rs                 # RFC 1321 MD5 thuần Rust đọc luồng 64 KiB
-│   ├── paths.rs               # Tự dò root, DevToolsActivePort và sibling binaries
-│   └── sys.rs                 # Win32 / Unix PID, memory stats, working-set trim, detached spawn
+│   ├── lib.rs                 # agy_theme 核心库与 UTC 时间戳工具
+│   ├── main.rs                # agy-theme CLI（build, daemon, start, stop, status, install, uninstall, verify, themes）
+│   ├── bin/daemon.rs          # 无控制台后台守护进程 agy-theme-daemon
+│   ├── builder.rs             # Lazy HTTP payload 打包器（themes.json + engine/*.js -> dist/）
+│   ├── media.rs               # 纯 std::net HTTP 媒体服务器（Range 206、64 KiB MD5 去重上传、delete_media）
+│   ├── daemon.rs              # CDP 会话管理循环、文件变更监听（mtime/size）、增量同步
+│   ├── cdp.rs                 # HTTP /json 探测、Antigravity 目标过滤、evaluate_once、verify_live
+│   ├── ws.rs                  # 纯 Rust RFC 6455 WebSocket 客户端
+│   ├── config.rs              # theme_config.json 原子读写与 daemon.log 轮转
+│   ├── installer.rs           # 安装/卸载 Task Scheduler、快捷方式 CDP 参数、LaunchAgent / systemd
+│   ├── md5.rs                 # 纯 Rust RFC 1321 MD5（64 KiB 流式读取）
+│   ├── paths.rs               # 自动探测仓库根目录、DevToolsActivePort 与同级可执行文件
+│   └── sys.rs                 # Win32 / Unix 进程 PID、内存统计、工作集裁剪与后台启动
 ├── tests/
-│   └── integration_tests.rs   # 6 integration test CLI, Lazy HTTP builder, HTTP Range/upload/delete, CDP, config/MD5
+│   └── integration_tests.rs   # CLI、Lazy HTTP 打包、HTTP Range/上传/删除、CDP、配置/MD5 集成测试
 ├── engine/
-│   └── core.js                # Mã nguồn giao diện runtime (0 :has(), 0 live blur, Boot HUD, Sketch Reveal, Modal)
+│   ├── core.js                # 运行时主引擎（0 :has()、0 实时模糊、预烘焙毛玻璃、对比度适配）
+│   ├── boot.js                # 中文启动渲染页面（Boot HUD，懒加载）
+│   ├── reveal.js              # 线条描边与色彩晕染动画（Sketch Reveal，懒加载）
+│   └── studio.js              # 主题设置弹窗 UI（懒加载）
 ├── scripts/
-│   ├── install-win.ps1        # Wrapper PowerShell gọi target/release/agy-theme.exe install
-│   └── install-unix.sh        # Wrapper Bash cho macOS / Linux
+│   ├── install-win.ps1        # Windows PowerShell 安装包装脚本
+│   └── install-unix.sh        # macOS / Linux Bash 安装包装脚本
 ├── themes/
-│   ├── themes.json            # Khai báo 4 preset giao diện mặc định
-│   ├── assets/                # Video, poster, phông chữ Mali WOFF2 và âm thanh mặc định
-│   └── user_media/            # Tệp người dùng tải lên
+│   ├── themes.json            # 4 套内置默认主题预设
+│   ├── assets/                # 默认视频、封面图、Mali WOFF2 字体与语音资源
+│   └── user_media/            # 用户自定义上传媒体目录
 ├── docs/
-│   └── demo.webp              # Ảnh động minh họa giao diện cho README
+│   └── demo.webp              # README 界面演示动图
 ├── references/
-│   └── theme-schema.md        # Tài liệu cấu trúc dữ liệu themes.json
-├── agy-theme.bat              # Trình khởi chạy & menu CLI nhanh trên Windows
-├── Cargo.toml                 # Khai báo crate agy-theme & cấu hình release LTO/opt-level="s"
-├── SKILL.md                   # Đặc tả cấu trúc Skill
-└── LICENSE                    # Giấy phép MIT
+│   └── theme-schema.md        # themes.json 字段说明文档
+├── agy-theme.bat              # Windows 交互式快捷启动菜单
+├── Cargo.toml                 # Cargo 包配置与 Release LTO 优化选项
+├── SKILL.md                   # Skill 规范说明
+└── LICENSE                    # MIT 开源许可证
 ```
 
 ---
 
-## Giấy phép
+## 开源协议
 
-Phát hành theo giấy phép **MIT** — xem chi tiết trong tệp [LICENSE](LICENSE).
+基于 **MIT** 协议发布 — 详情请查看 [LICENSE](LICENSE)。
